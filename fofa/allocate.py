@@ -116,5 +116,5 @@ def allocate(scores: pd.DataFrame, cov: pd.DataFrame, targets: dict, cfg: dict, 
         if keep.all():
             break
         reps = reps[keep.reindex(reps.index).fillna(False).to_numpy()]
-    ws = ws[ws > 1e-6]
+    ws = ws[ws >= ac["min_weight"] * 0.5]   # no dust positions, benchmark legs included
     return (ws / ws.sum()).sort_values(ascending=False)
