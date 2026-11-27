@@ -1,0 +1,41 @@
+name: Refresh allocator data
+
+# Runs monthly after the quantamental screener publishes its stock scores (2nd of the month),
+# commits web/data/allocator_output.json, and Netlify redeploys from that commit.
+on:
+  schedule:
+    - cron: "23 13 3 * *"   # 13:23 UTC on the 3rd
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Cache SEC filings and prices
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: fofa-${{ github.run_id }}
+          restore-keys: fofa-
+      - name: Install
+        run: pip install -e .
+      - name: Run allocator
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: fofa run
+      - name: Commit refreshed data
+        run: |
+          git config user.name "allocator-bot"
+          git config user.email "allocator-bot@users.noreply.github.com"
+          git add web/data/allocator_output.json
+          git diff --cached --quiet || git commit -m "Refresh allocator data $(date -u +%Y-%m-%d)"
+          git push

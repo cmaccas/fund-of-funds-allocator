@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund-of-Funds Allocator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: an allocation committee's instrument panel, newspaper-graphics standard
+   IDEA a precision gauge: each sleeve is a calibrated scale with its permitted band and a pointer
+   PICTURE five sleeve scales (policy band, policy tick, orange pointer at today's weight) with the reason beside each
+   COLOUR aluminium ground, black ink, orange pointer; blue/teal for allocation vs selection in charts
+   TYPE Geist throughout, tabular figures
+   LAYOUT title + profile switch over the scales and key figures; tabs below; stacked on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141517);--panel:light-dark(#e9eaec,#1e2023);--panel2:light-dark(#d6d8db,#2c2f33);
+--ink:light-dark(#111214,#ecedee);--muted:light-dark(#5b5f66,#a2a7ae);--rule:light-dark(#dcdee1,#2f3236);
+--ptr:#ff4f00;--a1:light-dark(#257de0,#338ced);--a2:light-dark(#00a383,#00a888);--neg:light-dark(#d93a3b,#eb6263);--hl:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:var(--panel);border-bottom:1px solid var(--panel2)}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding-top:18px;font-size:14px;color:var(--muted)}
+.badge{font-weight:600;padding:3px 9px;border-radius:3px;font-size:13px;background:var(--hl);color:#111}
+.badge.live{background:var(--ink);color:var(--bg)}
+.sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;font-weight:500;padding:8px 14px;min-height:40px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+h1{font-size:clamp(26px,3.4vw,42px);line-height:1.08;letter-spacing:-.02em;font-weight:600;margin:16px 0 6px;max-width:30ch;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 18px;max-width:78ch}
+.first{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;padding-bottom:24px;align-items:start}
+.scales{background:var(--bg);border:1px solid var(--panel2);border-radius:8px;padding:16px 18px 8px}
+.scale{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.scale:last-of-type{border-bottom:0}
+.scale .lab b{display:block;font-weight:600;font-size:15px}
+.scale .lab span{font-size:13px;color:var(--muted)}
+.track{position:relative;height:30px}
+.track .base{position:absolute;left:0;right:0;top:14px;height:2px;background:var(--panel2)}
+.track .band{position:absolute;top:8px;height:14px;background:var(--panel);border:1px solid var(--panel2);border-radius:3px}
+.track .pol{position:absolute;top:4px;width:2px;height:22px;background:var(--ink)}
+.track .ptr{position:absolute;top:0;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:12px solid var(--ptr);transform:translateX(-7px)}
+.track .ptrline{position:absolute;top:10px;width:3px;height:14px;background:var(--ptr);transform:translateX(-1.5px);border-radius:2px}
+.ticks{position:relative;height:18px;margin:2px 0 0 calc(9.5em + 12px);margin-right:calc(4.2em + 12px);font-size:12px;color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:18px;white-space:nowrap}
+.val small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.why{font-size:13px;color:var(--muted);grid-column:2/4;margin-top:-4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.key i{display:inline-block;vertical-align:-2px;margin-right:6px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--panel2);border:1px solid var(--panel2)}
+.kpi{background:var(--bg);padding:12px 14px}
+.kpi b{display:block;font-size:clamp(22px,2.3vw,28px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--muted)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:13px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--ptr)}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
+section{display:none;padding:24px 0 56px}section.on{display:block}
+h2{font-size:22px;line-height:1.2;margin:0 0 6px;font-weight:600;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 8px;font-weight:600}
+.lead{color:var(--muted);margin:0 0 18px;max-width:78ch}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:13px;font-weight:500;color:var(--muted);text-align:left;padding:7px 6px;border-bottom:1px solid var(--ink);white-space:nowrap}
+td{padding:7px 6px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tk{font-weight:600;white-space:nowrap}
+.nm{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26ch}
+.bar{position:relative;height:16px;min-width:80px}
+.bar i{position:absolute;left:0;height:6px;border-radius:0 3px 3px 0}
+.bar i.w{top:1px;background:var(--ptr)}.bar i.r{top:9px;background:var(--muted)}
+.chosen{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:3px;background:var(--ink);color:var(--bg);margin-left:6px}
+.grp td{background:var(--panel);font-weight:600;font-size:13px}
+.z{display:inline-block;width:44px;height:10px;position:relative;background:var(--panel);vertical-align:middle;border-radius:2px}
+.z s{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
+.z i{position:absolute;top:1px;bottom:1px;border-radius:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px 18px;margin:0 0 18px}
+.stats div{border-top:2px solid var(--ink);padding-top:6px}
+.stats b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats span{font-size:13px;color:var(--muted)}
+.fig{position:relative;min-height:320px}.fig.sm{min-height:180px}.fig.xs{min-height:120px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:12px Geist,system-ui,sans-serif;fill:var(--muted)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--panel2);border-radius:4px;padding:8px 10px;font-size:13px;box-shadow:0 2px 8px rgb(0 0 0/.12);display:none;z-index:3;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:4px 0 8px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:3px;margin-right:6px}
+.multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+.callout{border-left:3px solid var(--ptr);padding:4px 0 4px 14px;margin:0 0 18px;max-width:82ch}
+.panel{background:var(--panel);border:1px solid var(--panel2);border-radius:8px;padding:16px}
+.ltlist button{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4em 4em;gap:8px;width:100%;text-align:left;font:inherit;font-size:14px;padding:9px 8px;border:0;border-bottom:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;min-height:44px;align-items:center}
+.ltlist button[aria-pressed=true]{background:var(--panel)}
+.note{font-size:13px;color:var(--muted)}
+.method li{margin-bottom:8px;max-width:82ch}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.err{background:var(--panel);border:1px solid var(--neg);padding:14px;border-radius:6px;margin:16px 0}
+@media(max-width:900px){.first,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.scale{grid-template-columns:6.5em minmax(0,1fr) 3.6em;gap:8px}.ticks{margin-left:calc(6.5em + 8px);margin-right:calc(3.6em + 8px)}.why{grid-column:1/4}.hide-s{display:none}table{font-size:13px}.nm{max-width:16ch}}
+@media(prefers-reduced-motion:no-preference){.track .ptr,.track .ptrline{transition:left .3s ease}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><span id="badge" class="badge">Loading</span><span id="asof"></span><span class="sp"></span>
+      <div class="seg" role="group" aria-label="Risk profile" id="profiles"></div></div>
+    <h1 id="title">Fund-of-Funds Allocator</h1>
+    <p class="sub" id="sub">Policy portfolio, tactical sleeve tilts, fund selection with holdings look-through.</p>
+    <div class="first">
+      <div class="scales" aria-label="Sleeve weights against policy bands">
+        <div id="scales"></div>
+        <div class="ticks" id="ticks"></div>
+        <div class="key"><span><i style="width:16px;height:10px;background:var(--panel);border:1px solid var(--panel2)"></i>Permitted band</span><span><i style="width:2px;height:14px;background:var(--ink)"></i>Policy weight</span><span><i style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid var(--ptr)"></i>Today's weight</span></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+  </div>
+</header>
+<nav aria-label="Views"><div class="wrap" id="tabs">
+  <a href="#portfolio">Portfolio</a><a href="#funds">Fund selection</a><a href="#lookthrough">Look-through</a><a href="#backtest">Backtest</a><a href="#attribution">Attribution</a><a href="#method">Method</a>
+</div></nav>
+<main class="wrap">
+  <div id="msg"></div>
+  <section id="v-portfolio">
+    <div class="cols">
+      <div>
+        <h3 id="hold-h">Holdings</h3>
+        <div class="legend"><span><i style="background:var(--ptr);height:6px"></i>Weight</span><span><i style="background:var(--muted);height:6px"></i>Share of portfolio risk</span></div>
+        <div class="scroll"><table><thead><tr><th>Fund</th><th class="num">Weight</th><th></th><th class="num">Risk</th><th class="num hide-s">Fee</th></tr></thead><tbody id="hold"></tbody></table></div>
+      </div>
+      <div>
+        <h3>Why each sleeve sits where it does</h3>
+        <p class="note" style="margin-top:0">Signal = 60% trend (12-1 month return ÷ volatility of the sleeve benchmark, clipped) + 40% carry (benchmark yield minus T-bill yield, scaled to ±3%). Sleeves tilt against each other by band × (signal − average signal); when the average signal is negative, part of the risky weight moves to cash.</p>
+        <div class="scroll"><table><thead><tr><th>Sleeve</th><th class="num">Trend</th><th class="num">Carry</th><th class="num">Signal</th><th class="num">Policy</th><th class="num">Target</th></tr></thead><tbody id="why"></tbody></table></div>
+        <p class="note" id="volnote"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-funds">
+    <h2>Fund selection</h2>
+    <p class="lead">Funds sharing an exposure are substitutes; the highest-scoring available fund implements it. Scores combine trend, carry, cost, liquidity and (for US stock funds) holdings look-through, each standardised within the sleeve. Bars show each fund's z-score per signal.</p>
+    <div class="scroll"><table id="fund-t"></table></div>
+  </section>
+
+  <section id="v-lookthrough">
+    <h2>Holdings look-through</h2>
+    <p class="lead">Each US stock fund is scored by the stocks it owns: its latest SEC N-PORT holdings, matched to the quantamental screener's quality, value and momentum scores and averaged by portfolio weight. Coverage is the share of the fund's weight that could be scored; the screener excludes financials and real estate, so funds heavy in those get no score.</p>
+    <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)">
+      <div class="ltlist" id="ltlist"></div>
+      <div class="panel" id="ltdetail"><p class="empty">Select a fund.</p></div>
+    </div>
+  </section>
+
+  <section id="v-backtest">
+    <h2 id="bt-h">Backtest</h2>
+    <p class="lead" id="bt-lead"></p>
+    <div class="stats" id="bstats"></div>
+    <h3>Growth of $1</h3>
+    <div class="legend" id="bt-legend"></div>
+    <div class="fig" id="f-wealth"></div>
+    <div class="cols" style="margin-top:28px">
+      <div><h3>Drawdown</h3><div class="fig sm" id="f-dd"></div></div>
+      <div><h3>Summary</h3><div class="scroll"><table id="bt-table"></table></div><p class="note" id="lt-note"></p></div>
+    </div>
+    <h3 style="margin-top:28px">Sleeve weights over time</h3>
+    <p class="note" style="margin-top:0">Orange: the allocator's weight each month. Black: policy. Shaded: permitted band.</p>
+    <div class="multi" id="sleeve-mult"></div>
+  </section>
+
+  <section id="v-attribution">
+    <h2>Where the active return came from</h2>
+    <p class="lead">Brinson attribution against the policy portfolio, each month. Allocation = (sleeve weight − policy weight) × (sleeve benchmark return − total policy return): did tilting toward or away from a sleeve pay? Selection = sleeve weight × (our funds' return − sleeve benchmark return): did the chosen funds beat the sleeve's benchmark? The two add up exactly to the active return before trading costs.</p>
+    <div class="stats" id="astats"></div>
+    <h3>Cumulative effects</h3>
+    <div class="legend"><span><i style="background:var(--a1)"></i>Allocation</span><span><i style="background:var(--a2)"></i>Selection</span><span><i style="background:var(--ptr)"></i>Total active (before costs)</span></div>
+    <div class="fig" id="f-attr"></div>
+    <h3 style="margin-top:28px">By sleeve, annualised</h3>
+    <div class="scroll" style="max-width:640px"><table id="attr-t"></table></div>
+  </section>
+
+  <section id="v-method">
+    <h2>How it works</h2>
+    <div class="callout" id="caveats"></div>
+    <ol class="method">
+      <li><b>Policy portfolio.</b> Each profile has strategic sleeve weights (US equity, international equity, bonds, real assets, cash), and the benchmark is that mix implemented with broad, cheap proxies (VTI; 80% EFA + 20% EEM; AGG; equal parts VNQ, GLD and DBC; BIL), rebalanced monthly.</li>
+      <li><b>Tactical tilts.</b> Each risky sleeve can move up to 10 points from policy, based on its benchmark's trend (12-1 month return ÷ volatility) and carry (trailing distribution yield minus the T-bill yield). Tilts are relative (strong sleeves gain at weak sleeves' expense); when risky assets on average have negative signals, weight moves to cash.</li>
+      <li><b>Fund selection.</b> 57 candidate ETFs are grouped into exposures (e.g. three S&amp;P 500 funds compete for "US large cap"). A fund becomes eligible after a year of price history. Within each sleeve, signals are standardised and combined: trend, carry, cost (expense ratio), liquidity (dollar volume) and, for US stock funds, holdings look-through. The best fund per exposure is the candidate; a fund already held gets a 0.3 score bonus, so the allocator only pays to switch when a substitute is clearly better.</li>
+      <li><b>Look-through.</b> US stock funds' holdings come from SEC Form N-PORT filings, used from the day after filing (public data starts in late 2019). Each holding is matched by company name to the quantamental screener's point-in-time stock scores, and the fund's score is the weight-averaged score of its matched holdings, if at least half its weight is covered.</li>
+      <li><b>Weighting.</b> A mean-variance optimiser (Grinold alphas = 0.05 × volatility × score; Ledoit-Wolf covariance from a year of daily returns) spreads each sleeve's target across its candidates, with caps of 25% per fund and 8% per single-sector fund, positions of at least 1%, and at most 12 funds. A penalty on weight traded keeps the optimiser from chasing small month-to-month changes in the signals.</li>
+      <li><b>Backtest.</b> Monthly walk-forward rebalancing with drifted weights and 5 bps one-way trading costs. Expense ratios are already reflected in ETF returns. Each profile also runs without look-through, which measures what the holdings data adds.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (x, d = 1) => x == null || !isFinite(x) ? '–' : (Math.abs(x) < 5e-5 ? 0 : x * 100).toFixed(d) + '%';
+const spct = (x, d = 1) => x == null || !isFinite(x) ? '–' : (x > 0 ? '+' : '') + (x * 100).toFixed(d) + '%';
+const pts = (x, d = 2) => x == null || !isFinite(x) ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(d) + ' pts';
+const f2 = (x, d = 2) => x == null || !isFinite(x) ? '–' : (+x).toFixed(d);
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+let D = null, P = 'balanced', LT = null;
+const VIEWS = ['portfolio', 'funds', 'lookthrough', 'backtest', 'attribution', 'method'];
+const fund = t => D.funds.find(f => f.t === t) || { t, n: t };
+const LAB = s => D.sleeve_labels[s] || s;
+
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'portfolio';
+  VIEWS.forEach(n => $('#v-' + n).classList.toggle('on', n === v));
+  document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
+  if (v === 'backtest' || v === 'attribution') requestAnimationFrame(drawCharts);
+}
+addEventListener('hashchange', route);
+
+/* ---------- header and scales ---------- */
+function headline(pr) {
+  const S = pr.backtest?.summary; if (!S) return ['Recommended allocation as of ' + D.meta.as_of, ''];
+  const act = S.portfolio.active_return ?? 0, al = S.allocation_effect, se = S.selection_effect;
+  const lead = Math.abs(al) >= Math.abs(se) ? 'tactical allocation' : 'fund selection';
+  const t = act >= 0 ? `The ${P} portfolio beat its policy mix by ${pts(act, 1).replace(' pts', ' pts a year')}, mostly from ${lead}`
+                     : `The ${P} portfolio trailed its policy mix by ${pts(-act, 1).replace(' pts', ' pts a year').replace('+', '')}`;
+  const s = `Allocation ${pts(al)} a year, selection ${pts(se)} (before trading costs). Information ratio ${f2(S.portfolio.info_ratio)}; Sharpe ${f2(S.portfolio.sharpe)} vs ${f2(S.benchmark.sharpe)} for the policy mix.`;
+  return [t, s];
+}
+function renderHeader() {
+  const M = D.meta, pr = D.profiles[P], demo = M.mode === 'demo';
+  $('#badge').textContent = demo ? 'Demo data' : 'Live data'; $('#badge').className = 'badge' + (demo ? '' : ' live');
+  $('#asof').textContent = `as of ${M.as_of}`;
+  $('#profiles').innerHTML = Object.keys(D.profiles).map(p => `<button type="button" data-p="${esc(p)}" aria-pressed="${p === P}">${esc(p[0].toUpperCase() + p.slice(1))}</button>`).join('');
+  const [t, s] = headline(pr); $('#title').textContent = t; $('#sub').textContent = s + (demo ? ' Simulated returns, for illustration only.' : '');
+  const band = D.meta.config.allocation.band, max = 0.7;
+  const x = v => Math.max(0, Math.min(v / max, 1)) * 100;
+  $('#scales').innerHTML = D.sleeves.map(s => {
+    const pol = pr.policy[s] || 0, tgt = pr.target[s] || 0, lo = Math.max(pol - band, 0), hi = pol + band;
+    const held = pr.weights.filter(w => fund(w.t).s === s).reduce((a, w) => a + w.w, 0);
+    const d = pr.detail[s] || {}; const sig = d.signal;
+    const why = s === 'cash' ? 'Rises when the average risky signal turns negative' : sig == null ? '' : `Trend ${f2(d.trend, 1)}σ · carry ${spct(d.carry)} → signal ${f2(sig)}`;
+    return `<div class="scale"><div class="lab"><b>${esc(LAB(s))}</b><span>Policy ${pct(pol, 0)}</span></div>
+      <div class="track" title="Permitted ${pct(lo, 0)}–${pct(hi, 0)}"><div class="base"></div>${s !== 'cash' && pol > 0 ? `<div class="band" style="left:${x(lo)}%;width:${x(hi) - x(lo)}%"></div>` : ''}<div class="pol" style="left:${x(pol)}%"></div><div class="ptrline" style="left:${x(held)}%"></div><div class="ptr" style="left:${x(held)}%"></div></div>
+      <div class="val">${pct(held)}<small>${spct(held - pol, 1).replace('%', ' pts')}</small></div>${why ? `<div class="why">${esc(why)}</div>` : ''}</div>`;
+  }).join('');
+  $('#ticks').innerHTML = [0, .1, .2, .3, .4, .5, .6, .7].map(v => `<span style="left:${v / max * 100}%">${v * 100}%</span>`).join('');
+  const S = pr.backtest?.summary;
+  const k = [[pct(pr.vol), 'Expected volatility'], [pr.weights.length, 'Funds held']];
+  if (S) k.unshift([pct(S.portfolio.cagr), 'Backtest return a year'], [pct(S.benchmark.cagr), 'Policy mix return a year'], [pct(S.portfolio.max_drawdown, 0), 'Max drawdown'], [pct(S.avg_turnover, 0), 'Monthly turnover']);
+  $('#kpis').innerHTML = k.map(([v, l]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  $('#caveats').innerHTML = (M.notes || []).map(n => `<p style="margin:0 0 6px">${esc(n)}</p>`).join('');
+}
+
+/* ---------- portfolio ---------- */
+function renderPortfolio() {
+  const pr = D.profiles[P], mx = Math.max(...pr.weights.map(w => Math.max(w.w, w.rc)), .01);
+  $('#hold-h').textContent = `Holdings (${pr.weights.length} funds)`;
+  $('#hold').innerHTML = pr.weights.map(w => { const f = fund(w.t); return `<tr><td title="${esc(f.n)}"><span class="tk">${esc(w.t)}</span><span class="nm">${esc(f.e)}</span></td><td class="num">${pct(w.w)}</td><td><div class="bar"><i class="w" style="width:${w.w / mx * 100}%"></i><i class="r" style="width:${Math.max(w.rc, 0) / mx * 100}%"></i></div></td><td class="num">${pct(w.rc)}</td><td class="num hide-s">${f2(f.er, 2)}%</td></tr>` }).join('');
+  $('#why').innerHTML = D.sleeves.map(s => { const d = pr.detail[s] || {}; return `<tr><td>${esc(LAB(s))}</td><td class="num">${d.trend == null ? '–' : f2(d.trend, 2)}</td><td class="num">${d.carry == null ? '–' : spct(d.carry)}</td><td class="num">${d.signal == null ? '–' : f2(d.signal)}</td><td class="num">${pct(pr.policy[s] || 0, 0)}</td><td class="num"><b>${pct(pr.target[s] || 0)}</b></td></tr>` }).join('');
+  const fee = pr.weights.reduce((a, w) => a + w.w * (fund(w.t).er || 0), 0);
+  $('#volnote').textContent = `Weighted expense ratio ${f2(fee, 3)}% a year. T-bill yield used for carry: ${pct(D.cash_yield, 2)}.`;
+}
+
+/* ---------- fund selection ---------- */
+const zbar = v => v == null ? '<span class="note">–</span>' : `<span class="z" title="${f2(v)}"><s></s><i style="${v >= 0 ? 'left:50%' : `left:${50 - Math.min(-v, 3) / 3 * 50}%`};width:${Math.min(Math.abs(v), 3) / 3 * 50}%;background:${v >= 0 ? 'var(--a1)' : 'var(--neg)'}"></i></span>`;
+function renderFunds() {
+  const held = new Map(D.profiles[P].weights.map(w => [w.t, w.w]));
+  const bySleeve = D.sleeves.map(s => [s, D.funds.filter(f => f.s === s)]);
+  let h = `<thead><tr><th>Fund</th><th class="num">Score</th><th>Trend</th><th>Carry</th><th>Cost</th><th>Liquidity</th><th>Look-through</th><th class="num">Fee</th><th class="num">Held</th></tr></thead><tbody>`;
+  for (const [s, fs] of bySleeve) {
+    h += `<tr class="grp"><td colspan="9">${esc(LAB(s))}</td></tr>`;
+    const ex = [...new Set(fs.map(f => f.e))];
+    for (const e of ex) {
+      const g = fs.filter(f => f.e === e).sort((a, b) => (b.score ?? -9) - (a.score ?? -9));
+      g.forEach((f, i) => { h += `<tr><td><span class="tk">${esc(f.t)}</span>${i === 0 && f.available ? '<span class="chosen">best</span>' : ''}<span class="nm">${esc(e)}${f.available ? '' : ' · not yet eligible'}</span></td><td class="num"><b>${f2(f.score)}</b></td><td>${zbar(f.z?.trend)}</td><td>${zbar(f.z?.carry)}</td><td>${zbar(f.z?.cost)}</td><td>${zbar(f.z?.liquidity)}</td><td>${f.lt ? zbar(f.z?.lookthrough) : '<span class="note">n/a</span>'}</td><td class="num">${f2(f.er, 2)}%</td><td class="num">${held.has(f.t) ? pct(held.get(f.t)) : ''}</td></tr>` });
+    }
+  }
+  $('#fund-t').innerHTML = h + '</tbody>';
+}
+
+/* ---------- look-through ---------- */
+function renderLookList() {
+  const fs = D.funds.filter(f => f.lt);
+  if (!LT) LT = fs.find(f => f.look?.usable)?.t || fs[0]?.t;
+  $('#ltlist').innerHTML = `<div class="note" style="display:grid;grid-template-columns:4.5em minmax(0,1fr) 4em 4em;gap:8px;padding:0 8px 6px"><span>Fund</span><span>Exposure</span><span class="num">Cover</span><span class="num">Score</span></div>` +
+    fs.map(f => `<button type="button" data-lt="${esc(f.t)}" aria-pressed="${f.t === LT}"><b>${esc(f.t)}</b><span class="nm" style="max-width:none">${esc(f.e)}</span><span class="num">${pct(f.look?.coverage, 0)}</span><span class="num">${f.look?.usable ? f2(f.look.composite) : '–'}</span></button>`).join('');
+  renderLookDetail();
+}
+function renderLookDetail() {
+  const f = fund(LT), L = f.look;
+  if (!L) { $('#ltdetail').innerHTML = `<h3>${esc(f.t)}</h3><p class="note">No holdings filing available yet for this fund.</p>`; return }
+  const rows = [['Composite', L.composite], ['Quality', L.quality], ['Value', L.value], ['Momentum', L.momentum]];
+  $('#ltdetail').innerHTML = `<h3 style="font-size:20px;margin:0">${esc(f.t)} <span style="font-weight:400">${esc(f.n)}</span></h3>
+    <p class="note" style="margin:2px 0 12px">Holdings filed ${esc(L.filing_date || '–')} · stock scores as of ${esc(L.score_date || '–')}${L.n_positions ? ` · ${L.n_matched} of ${L.n_positions} positions matched` : ''} · coverage ${pct(L.coverage, 0)}${L.usable ? '' : ' (below the minimum, so not used)'}</p>
+    <div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))">${rows.map(([l, v]) => `<div><b>${f2(v)}</b><span>${l}</span></div>`).join('')}</div>
+    ${(L.top || []).length ? `<h3>Largest scored holdings</h3><table><thead><tr><th>Holding</th><th class="num">Weight</th><th class="num">Score</th></tr></thead><tbody>${L.top.map(h => `<tr><td>${esc(h.name)} <span class="note">${esc(h.ticker || '')}</span></td><td class="num">${f2(h.pct, 2)}%</td><td class="num">${zbar(h.composite)} ${f2(h.composite)}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Holding-level detail is not available in demo mode.</p>'}
+    <p class="note">Scores are z-scores relative to the screener's universe: 0 is average, +1 is one standard deviation better.</p>`;
+}
+
+/* ---------- charts ---------- */
+function niceStep(raw) { const p = 10 ** Math.floor(Math.log10(raw || 1)); const n = raw / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p }
+function lineChart(el, dates, series, opt = {}) {
+  el.innerHTML = '<svg></svg><div class="tip"></div>';
+  const svg = el.firstChild, tip = el.lastChild;
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight; if (!W) return;
+    const m = { l: opt.compact ? 34 : 46, r: 10, t: 8, b: 22 };
+    const all = series.flatMap(s => s.v).concat(opt.bands ? opt.bands.flat() : []).filter(isFinite);
+    let lo = opt.min ?? Math.min(...all), hi = opt.max ?? Math.max(...all);
+    if (opt.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0) }
+    const pad = (hi - lo) * 0.06 || 0.05; if (opt.min == null) lo -= pad; if (opt.max == null) hi += pad;
+    const x = i => m.l + i / (dates.length - 1) * (W - m.l - m.r), y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    const step = niceStep((hi - lo) / (opt.compact ? 3 : 4)); const ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-12; v += step) ticks.push(v);
+    let h = ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${opt.fmt(v)}</text>`).join('');
+    if (opt.base != null) h += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(opt.base)}" y2="${y(opt.base)}" stroke="var(--muted)"/>`;
+    if (opt.bands) { const [b0, b1] = opt.bands; h += `<path d="M${b1.map((v, i) => `${x(i)},${y(v)}`).join(' L')} L${b0.map((v, i) => `${x(i)},${y(v)}`).reverse().join(' L')} Z" fill="var(--panel)" stroke="var(--panel2)"/>` }
+    const yrs = []; let last = ''; dates.forEach((d, i) => { const yy = d.slice(0, 4); if (yy !== last && d.slice(5, 7) === '01') { yrs.push([i, yy]); last = yy } });
+    const every = W < 520 || opt.compact ? 2 : 1;
+    h += yrs.filter((_, k) => k % every === 0).map(([i, yy]) => `<text x="${x(i)}" y="${H - 5}" text-anchor="middle">${opt.compact ? "'" + yy.slice(2) : yy}</text>`).join('');
+    series.forEach(s => { const pts = s.v.map((v, i) => isFinite(v) ? `${x(i).toFixed(1)},${y(v).toFixed(1)}` : null).filter(Boolean); h += `<polyline points="${pts.join(' ')}" fill="none" stroke="${s.c}" stroke-width="${s.w || 2}" ${s.dash ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>` });
+    h += `<line class="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" opacity="0"/><rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent" class="hit"/>`;
+    svg.innerHTML = h;
+    const hit = svg.querySelector('.hit'), xh = svg.querySelector('.xh');
+    const move = e => { const bx = svg.getBoundingClientRect(); const px = (e.touches ? e.touches[0].clientX : e.clientX) - bx.left;
+      const i = Math.max(0, Math.min(dates.length - 1, Math.round((px - m.l) / (W - m.l - m.r) * (dates.length - 1))));
+      xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('opacity', .35);
+      tip.innerHTML = `<b>${esc(dates[i])}</b>` + series.map(s => `<div><i style="display:inline-block;width:10px;height:3px;background:${s.c};vertical-align:3px;margin-right:6px"></i>${esc(s.n)}: ${opt.fmt(s.v[i], true)}</div>`).join('');
+      tip.style.display = 'block'; tip.style.left = Math.min(Math.max(x(i) + 12, 0), W - tip.offsetWidth) + 'px'; tip.style.top = m.t + 'px' };
+    hit.addEventListener('mousemove', move); hit.addEventListener('touchmove', move, { passive: true });
+    hit.addEventListener('mouseleave', () => { tip.style.display = 'none'; xh.setAttribute('opacity', 0) });
+  };
+  if (el._ro) el._ro.disconnect(); el._ro = new ResizeObserver(draw); el._ro.observe(el); draw();
+}
+const cum = r => { let w = 1; return r.map(x => w *= 1 + (x || 0)) };
+const csum = r => { let s = 0; return r.map(x => s += (x || 0)) };
+const dd = r => { let w = 1, pk = 1; return r.map(x => { w *= 1 + (x || 0); pk = Math.max(pk, w); return w / pk - 1 }) };
+function drawCharts() {
+  const B = D?.profiles[P]?.backtest; if (!B) return;
+  if ($('#v-backtest').classList.contains('on')) {
+    const ser = [{ n: 'Policy mix', v: cum(B.bench), c: 'var(--muted)' }, { n: 'Without look-through', v: cum(B.port_nolt), c: 'var(--a1)', dash: 1 }, { n: 'Allocator (net of costs)', v: cum(B.port), c: 'var(--ptr)', w: 2.5 }];
+    $('#bt-legend').innerHTML = ser.slice().reverse().map(s => `<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('');
+    lineChart($('#f-wealth'), B.dates, ser, { fmt: v => '$' + (+v).toFixed(2), base: 1 });
+    lineChart($('#f-dd'), B.dates, [{ n: 'Policy mix', v: dd(B.bench), c: 'var(--muted)' }, { n: 'Allocator', v: dd(B.port), c: 'var(--ptr)' }], { fmt: v => pct(v, 0), max: 0, zero: 1 });
+    const band = D.meta.config.allocation.band, pol = D.profiles[P].policy;
+    $('#sleeve-mult').innerHTML = D.sleeves.map(s => `<div><h3 style="font-size:14px;margin:0 0 4px">${esc(LAB(s))}</h3><div class="fig xs" id="sm-${s}"></div></div>`).join('');
+    D.sleeves.forEach(s => { const p0 = pol[s] || 0, n = B.dates.length;
+      lineChart($('#sm-' + s), B.dates, [{ n: 'Policy', v: Array(n).fill(p0), c: 'var(--ink)', w: 1.5 }, { n: 'Allocator', v: B.sleeves[s], c: 'var(--ptr)' }],
+        { fmt: v => pct(v, 0), min: 0, compact: 1, bands: s === 'cash' || p0 === 0 ? null : [Array(n).fill(Math.max(p0 - band, 0)), Array(n).fill(p0 + band)] }) });
+  }
+  if ($('#v-attribution').classList.contains('on')) {
+    const tot = B.alloc.map((a, i) => a + B.sel[i]);
+    lineChart($('#f-attr'), B.dates, [{ n: 'Allocation', v: csum(B.alloc), c: 'var(--a1)' }, { n: 'Selection', v: csum(B.sel), c: 'var(--a2)' }, { n: 'Total active', v: csum(tot), c: 'var(--ptr)', w: 2.5 }], { fmt: v => pts(v, 1).replace(' pts', ''), zero: 1, base: 0 });
+  }
+}
+function renderBacktest() {
+  const B = D.profiles[P].backtest; if (!B) { $('#v-backtest').innerHTML = '<p class="empty">No backtest in this output.</p>'; return }
+  const S = B.summary, Pf = S.portfolio, Bm = S.benchmark, N = S.no_lookthrough;
+  $('#bt-h').textContent = `${Pf.months} monthly rebalances, ${B.dates[0].slice(0, 7)} to ${B.dates.at(-1).slice(0, 7)}`;
+  $('#bt-lead').textContent = `${P[0].toUpperCase() + P.slice(1)} profile against its policy mix, net of ${D.meta.config.backtest.cost_bps} bps one-way trading costs. Average ${f2(S.avg_funds, 1)} funds held.`;
+  $('#bstats').innerHTML = [[pct(Pf.cagr), 'Allocator return a year'], [pct(Bm.cagr), 'Policy mix'], [f2(Pf.sharpe), 'Sharpe (vs T-bills)'], [f2(Pf.info_ratio), 'Information ratio'], [pct(Pf.max_drawdown, 0), 'Max drawdown'], [pct(Bm.max_drawdown, 0), 'Policy max drawdown']].map(([v, l]) => `<div><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  const cols = [['Allocator', Pf], ['No look-through', N], ['Policy mix', Bm]];
+  const rows = [['Return a year', 'cagr', pct], ['Volatility', 'vol', pct], ['Sharpe', 'sharpe', f2], ['Max drawdown', 'max_drawdown', pct], ['Active return', 'active_return', spct], ['Tracking error', 'tracking_error', pct], ['Info ratio', 'info_ratio', f2], ['Hit rate', 'hit_rate', v => pct(v, 0)]];
+  $('#bt-table').innerHTML = `<thead><tr><th></th>${cols.map(c => `<th class="num">${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(([l, k, fm]) => `<tr><td style="white-space:nowrap">${l}</td>${cols.map(c => `<td class="num">${c[1][k] == null ? '–' : fm(c[1][k])}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  const dl = (Pf.cagr ?? 0) - (N.cagr ?? 0);
+  $('#lt-note').textContent = `Holdings look-through changed the return by ${pts(dl)} a year in this profile. Public holdings data starts in late 2019, so earlier months are identical with and without it.`;
+  const A = S.by_sleeve;
+  $('#astats').innerHTML = [[pts(S.allocation_effect), 'Allocation a year'], [pts(S.selection_effect), 'Selection a year'], [pts(S.allocation_effect + S.selection_effect), 'Total before costs'], [pts(Pf.active_return), 'Active after costs']].map(([v, l]) => `<div><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  $('#attr-t').innerHTML = `<thead><tr><th>Sleeve</th><th class="num">Allocation</th><th class="num">Selection</th><th class="num">Total</th></tr></thead><tbody>${D.sleeves.map(s => `<tr><td>${esc(LAB(s))}</td><td class="num">${pts(A[s].allocation)}</td><td class="num">${pts(A[s].selection)}</td><td class="num"><b>${pts(A[s].allocation + A[s].selection)}</b></td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------- boot ---------- */
+function renderAll() { renderHeader(); renderPortfolio(); renderFunds(); renderLookList(); renderBacktest(); route() }
+function load(data) {
+  if (!data?.profiles || !data.funds) throw new Error('This file is not allocator output.');
+  D = data; const saved = store.get('fofa-profile', 'balanced'); P = D.profiles[saved] ? saved : Object.keys(D.profiles)[0]; renderAll();
+}
+$('#profiles').addEventListener('click', e => { const p = e.target.closest('[data-p]')?.dataset.p; if (!p) return; P = p; store.set('fofa-profile', p); renderAll() });
+$('#ltlist').addEventListener('click', e => { const t = e.target.closest('[data-lt]')?.dataset.lt; if (!t) return; LT = t; renderLookList() });
+fetch('data/allocator_output.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() }).then(load)
+  .catch(err => { $('#msg').innerHTML = `<div class="err">Could not load data/allocator_output.json (${esc(err.message)}).</div>`; route() });
+}
+</script>
+</body>
+</html>

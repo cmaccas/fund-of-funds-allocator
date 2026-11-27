@@ -1,0 +1,64 @@
+# Fund-of-funds allocator configuration. Each number is a research choice.
+
+[profiles.conservative]   # policy (strategic) sleeve weights; must sum to 1
+us_equity = 0.25
+intl_equity = 0.10
+bonds = 0.50
+real_assets = 0.05
+cash = 0.10
+
+[profiles.balanced]
+us_equity = 0.40
+intl_equity = 0.20
+bonds = 0.30
+real_assets = 0.10
+cash = 0.0
+
+[profiles.growth]
+us_equity = 0.55
+intl_equity = 0.25
+bonds = 0.12
+real_assets = 0.08
+cash = 0.0
+
+[benchmark]   # how each sleeve's policy return is measured (cheap, broad proxies)
+us_equity = { VTI = 1.0 }
+intl_equity = { EFA = 0.8, EEM = 0.2 }
+bonds = { AGG = 1.0 }
+real_assets = { VNQ = 0.34, GLD = 0.33, DBC = 0.33 }
+cash = { BIL = 1.0 }
+
+[allocation]
+band = 0.10            # each sleeve may move this far from its policy weight
+max_weight = 0.25      # per fund
+sector_cap = 0.08      # per single-sector fund
+min_weight = 0.01      # smaller positions are dropped
+max_funds = 12
+turnover_penalty = 0.01  # optimiser cost per unit of weight traded (damps month-to-month churn)
+switch_hysteresis = 0.3  # score bonus for funds already held, to avoid churning between substitutes
+risk_aversion = 3.0
+ic = 0.05              # Grinold: expected excess return = IC x vol x score
+
+[signals.sleeve]       # tactical tilt of sleeve weights
+trend = 0.6            # 12-1 month momentum / volatility of the sleeve benchmark
+carry = 0.4            # trailing yield of the sleeve benchmark minus T-bill yield
+
+[signals.fund]         # choosing and weighting funds within a sleeve
+trend = 0.30
+carry = 0.15
+cost = 0.20
+liquidity = 0.10
+lookthrough = 0.25     # holdings-weighted stock scores (US equity funds only)
+
+[lookthrough]
+scores_url = "https://raw.githubusercontent.com/cmaccas/quantamental-screener/main/web/data/score_history.csv.gz"
+min_coverage = 0.5     # share of fund weight that must be scored to use the signal
+
+[data]
+sec_user_agent = ""
+cache_dir = ".cache"
+price_history_start = "2014-01-01"
+
+[backtest]
+start = "2017-01-31"
+cost_bps = 5           # one-way trading cost; fund expense ratios are already in ETF returns
