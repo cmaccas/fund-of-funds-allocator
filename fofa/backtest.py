@@ -63,7 +63,7 @@ class Engine:
         reps = representatives(sc, incumbents, ac.get("switch_hysteresis", 0.0))
         rets = daily_returns(self.m.adj, date, 252, list(reps.index))
         cov = shrunk_cov(rets)
-        w = allocate(sc, cov, target, self.cfg, incumbents, prev)
+        w = allocate(sc, cov, target, self.cfg, incumbents, prev, self.u["exposure"])
         return w, target, detail, cov
 
 

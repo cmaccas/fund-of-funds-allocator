@@ -10,7 +10,7 @@ A multi-asset ETF allocator that works the way a fund-of-funds or OCIO portfolio
 | Tactical tilts | Each sleeve can move up to 10 points from policy, based on its benchmark's trend (12-1 month return ÷ volatility) and carry (yield minus T-bills). Tilts are relative between sleeves; weight moves to cash when risky assets' average signal is negative. |
 | Fund selection | 57 candidate ETFs grouped into exposures (e.g. IVV, VOO and SPY compete for "US large cap"). Funds are scored on trend, carry, cost, liquidity and, for US stock funds, look-through. The best fund per exposure is the candidate, with a small bonus for the incumbent to avoid churn. |
 | Look-through | The latest N-PORT holdings filed before each rebalance, matched by company name to the screener's point-in-time stock scores and weight-averaged (used if at least half the fund's weight is covered). |
-| Weighting | Mean-variance with Grinold alphas and Ledoit-Wolf covariance. Caps: 25% per fund, 8% per single-sector fund, at most 12 funds, at least 1% each. |
+| Weighting | Mean-variance on active risk: starts from the policy proxies and penalises tracking error against them, so deviations from the core must be earned by the signals. Grinold alphas, Ledoit-Wolf covariance, turnover penalty. Caps: 25% per satellite (core may hold its policy weight), 8% per single-sector fund, at most 12 funds, at least 1% each. |
 | Evidence | Monthly walk-forward backtest per profile, with and without look-through. Brinson-Fachler attribution splits active return into allocation and selection. |
 
 ## Quick start

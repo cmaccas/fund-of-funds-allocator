@@ -36,7 +36,8 @@ min_weight = 0.01      # smaller positions are dropped
 max_funds = 12
 turnover_penalty = 0.01  # optimiser cost per unit of weight traded (damps month-to-month churn)
 switch_hysteresis = 0.3  # score bonus for funds already held, to avoid churning between substitutes
-risk_aversion = 3.0
+risk_aversion = 2.5     # penalty on active risk (tracking error vs the policy proxies)
+core_headroom = 0.05    # a policy proxy's fund may hold its benchmark weight plus this
 ic = 0.05              # Grinold: expected excess return = IC x vol x score
 
 [signals.sleeve]       # tactical tilt of sleeve weights

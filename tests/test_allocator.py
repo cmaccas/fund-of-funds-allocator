@@ -109,3 +109,19 @@ def test_relative_tilts_are_zero_sum_unless_risk_off():
             assert t["cash"] == pytest.approx(pol["cash"], abs=1e-9)   # no risk-off: cash unchanged
         else:
             assert t["cash"] > pol["cash"]                              # risk-off: cash rises
+
+
+def test_benchmark_aware_allocation_keeps_core():
+    from fofa.allocate import benchmark_weights
+    sc = _fake_scores()
+    reps = representatives(sc)
+    rng = np.random.default_rng(2)
+    A = rng.normal(0, .01, (300, len(reps)))
+    cov = pd.DataFrame(np.cov(A.T) * 252 + np.eye(len(reps)) * 0.01, index=reps.index, columns=reps.index)
+    target = {"us_equity": .45, "intl_equity": .15, "bonds": .30, "real_assets": .10, "cash": 0.0}
+    b = benchmark_weights(reps, U["exposure"], target, CFG["benchmark"])
+    assert b.sum() == pytest.approx(1 - 0.0, abs=1e-9) or b.sum() == pytest.approx(sum(target.values()))
+    w = allocate(sc, cov, target, CFG, universe_exposure=U["exposure"])
+    core = b.idxmax()                                      # the US total-market representative
+    assert U.at[core, "exposure"] == "US total market" and w.get(core, 0) > 0.25   # core can exceed the satellite cap
+    assert w.sum() == pytest.approx(1)
