@@ -1,0 +1,19 @@
+name: Data probe
+
+# Quick check that the SEC N-PORT holdings path works. Run from the Actions tab.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: fofa probe IVV XLK VTI QUAL SPY GLD

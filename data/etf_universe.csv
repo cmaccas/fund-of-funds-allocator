@@ -1,0 +1,64 @@
+# Candidate ETFs. Funds that share an exposure are substitutes: the allocator decides how much
+# of the sleeve each exposure gets and which fund implements it. lookthrough=1 means holdings
+# are scored from SEC N-PORT filings using the stock screener's scores (US large/mid-cap stock
+# funds only; its scores cover the S&P 500 excluding financials and real estate).
+# expense_ratio is approximate (percent a year) and refreshed from yfinance when available.
+ticker,name,sleeve,exposure,lookthrough,expense_ratio
+SPY,SPDR S&P 500 ETF Trust,us_equity,US large cap,0,0.0945
+IVV,iShares Core S&P 500,us_equity,US large cap,1,0.03
+VOO,Vanguard S&P 500,us_equity,US large cap,1,0.03
+VTI,Vanguard Total Stock Market,us_equity,US total market,1,0.03
+ITOT,iShares Core S&P Total US Stock Market,us_equity,US total market,1,0.03
+IJH,iShares Core S&P Mid-Cap,us_equity,US mid cap,0,0.05
+VO,Vanguard Mid-Cap,us_equity,US mid cap,0,0.04
+IWM,iShares Russell 2000,us_equity,US small cap,0,0.19
+IJR,iShares Core S&P Small-Cap,us_equity,US small cap,0,0.06
+VB,Vanguard Small-Cap,us_equity,US small cap,0,0.05
+IWD,iShares Russell 1000 Value,us_equity,US value,1,0.19
+VTV,Vanguard Value,us_equity,US value,1,0.04
+VLUE,iShares MSCI USA Value Factor,us_equity,US value,1,0.15
+IWF,iShares Russell 1000 Growth,us_equity,US growth,1,0.19
+VUG,Vanguard Growth,us_equity,US growth,1,0.04
+QUAL,iShares MSCI USA Quality Factor,us_equity,US quality,1,0.15
+USMV,iShares MSCI USA Min Vol Factor,us_equity,US minimum volatility,1,0.15
+MTUM,iShares MSCI USA Momentum Factor,us_equity,US momentum,1,0.15
+RSP,Invesco S&P 500 Equal Weight,us_equity,US equal weight,1,0.20
+XLK,Technology Select Sector SPDR,us_equity,US sector: technology,1,0.08
+XLF,Financial Select Sector SPDR,us_equity,US sector: financials,0,0.08
+XLV,Health Care Select Sector SPDR,us_equity,US sector: health care,1,0.08
+XLE,Energy Select Sector SPDR,us_equity,US sector: energy,1,0.08
+XLI,Industrial Select Sector SPDR,us_equity,US sector: industrials,1,0.08
+XLY,Consumer Discretionary Select Sector SPDR,us_equity,US sector: consumer discretionary,1,0.08
+XLP,Consumer Staples Select Sector SPDR,us_equity,US sector: consumer staples,1,0.08
+XLU,Utilities Select Sector SPDR,us_equity,US sector: utilities,1,0.08
+XLB,Materials Select Sector SPDR,us_equity,US sector: materials,1,0.08
+XLRE,Real Estate Select Sector SPDR,us_equity,US sector: real estate,0,0.08
+XLC,Communication Services Select Sector SPDR,us_equity,US sector: communication services,1,0.08
+EFA,iShares MSCI EAFE,intl_equity,Developed ex-US,0,0.33
+VEA,Vanguard FTSE Developed Markets,intl_equity,Developed ex-US,0,0.03
+IEFA,iShares Core MSCI EAFE,intl_equity,Developed ex-US,0,0.07
+EEM,iShares MSCI Emerging Markets,intl_equity,Emerging markets,0,0.70
+VWO,Vanguard FTSE Emerging Markets,intl_equity,Emerging markets,0,0.07
+IEMG,iShares Core MSCI Emerging Markets,intl_equity,Emerging markets,0,0.09
+EWJ,iShares MSCI Japan,intl_equity,Japan,0,0.50
+VGK,Vanguard FTSE Europe,intl_equity,Europe,0,0.06
+AGG,iShares Core US Aggregate Bond,bonds,US aggregate bonds,0,0.03
+BND,Vanguard Total Bond Market,bonds,US aggregate bonds,0,0.03
+SHY,iShares 1-3 Year Treasury Bond,bonds,Short Treasuries,0,0.15
+VGSH,Vanguard Short-Term Treasury,bonds,Short Treasuries,0,0.04
+IEF,iShares 7-10 Year Treasury Bond,bonds,Intermediate Treasuries,0,0.15
+TLT,iShares 20+ Year Treasury Bond,bonds,Long Treasuries,0,0.15
+TIP,iShares TIPS Bond,bonds,Inflation-linked,0,0.18
+LQD,iShares iBoxx Investment Grade Corporate,bonds,Investment-grade corporates,0,0.14
+VCIT,Vanguard Intermediate-Term Corporate Bond,bonds,Investment-grade corporates,0,0.04
+HYG,iShares iBoxx High Yield Corporate,bonds,High yield,0,0.49
+JNK,SPDR Bloomberg High Yield Bond,bonds,High yield,0,0.40
+BNDX,Vanguard Total International Bond,bonds,International bonds (hedged),0,0.07
+EMB,iShares JP Morgan USD Emerging Markets Bond,bonds,Emerging-market debt,0,0.39
+GLD,SPDR Gold Shares,real_assets,Gold,0,0.40
+IAU,iShares Gold Trust,real_assets,Gold,0,0.25
+DBC,Invesco DB Commodity Index Tracking,real_assets,Broad commodities,0,0.85
+PDBC,Invesco Optimum Yield Diversified Commodity,real_assets,Broad commodities,0,0.59
+VNQ,Vanguard Real Estate,real_assets,US REITs,0,0.13
+BIL,SPDR Bloomberg 1-3 Month T-Bill,cash,Treasury bills,0,0.1356
+SHV,iShares Short Treasury Bond,cash,Treasury bills,0,0.15
